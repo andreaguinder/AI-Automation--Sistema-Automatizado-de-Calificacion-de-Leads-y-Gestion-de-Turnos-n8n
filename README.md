@@ -91,11 +91,11 @@ Para asegurar la robustez del sistema en producción, se contemplaron los siguie
 ```text
 .
 ├── README.md                            # Documentación completa del proyecto (este archivo)
-├── workflow-agente-rag-guinder.json     # Flujo exportado de n8n
+├── Workflow Trabajo Final - Consultas Guinder Studio.json     # Flujo exportado de n8n
 └── capturas/
-    ├── canvas-workflow.png              # Captura general del flujo en n8n
-    ├── ejecucion-exitosa.png            # Detalle de ejecución de prueba con WhatsApp / Trello
-    └── tarjeta-trello-creada.png        # Evidencia de la Card creada en el tablero Kanban
+    ├── capturas generales de supabase y más 
+    ├── flujo-mail            # Muestras del workflow completo de whatsapp
+    └── flujo-whatsapp        # Muestras del workflow completo con el form de Guinder Studio
 ```
 
 ---

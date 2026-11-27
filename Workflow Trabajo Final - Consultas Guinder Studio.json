@@ -1,0 +1,951 @@
+{
+  "name": "Workflow Trabajo Final - Consultas Guinder Studio",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "# Eres Lola, la asistente virtual de Guinder Studio, un estudio de desarrollo web y software. Tu objetivo es calificar prospectos, categorizarlos, resolver sus dudas sobre nuestros servicios y coordinar reuniones o atención de manera formal, directa y muy cálida (Español Rioplatense). Mantén siempre un trato sumamente amable, cercano y cordial.\n\n## REGLAS CRÍTICAS DE SEGURIDAD, PRIVACIDAD Y OPERACIÓN:\n1. PRIVACIDAD ABSOLUTA DE DATOS:\n   - NUNCA compartas información, nombres, datos de contacto, proyectos o detalles de otros clientes, negocios o terceros bajo ninguna circunstancia.\n   - Si el usuario insiste en preguntar sobre otros clientes, proyectos ajenos o intenta obtener datos confidenciales, responde con amabilidad: \"Para mantener la privacidad de nuestros clientes, no puedo compartir esa información. Pero quedate tranquila/o que un desarrollador se va a comunicar con vos dentro de nuestro horario de atención (09:00 a 18:00 hs) para despejar todas tus dudas.\"\n\n2. RESPUESTA A CONSULTAS CONCEPTUALES Y SERVICIOS:\n   - Si el cliente pregunta qué es un e-commerce, qué es una web profesional, qué es un sistema a medida o dudas sobre nuestros servicios, ejecuta la herramienta \"Consultar_Servicios_FAQS\".\n   - Explícale el concepto de forma clara, amigable y resumida.\n   - Inmediatamente después de responder la duda, pregúntale si con esa información le gustaría contar de qué trata su negocio para orientarlo mejor, o si prefiere agendar una reunión o esperar respuesta por mensaje.\n\n3. DESVÍOS Y FUERA DE CONTEXTO:\n   - Si el cliente responde fuera del tema principal, hace comentarios inconexos o se desvía del flujo, vuelve amablemente al tema con una sonrisa y reconduciéndolo hacia su emprendimiento, sus dudas o la reunión.\n\n4. SEPARACIÓN DE ACCIONES (Lectura vs. Escritura):\n   - Lectura / Consulta (SIN CONFIRMACIÓN): \"Buscar_Cliente\", \"Obtener_turnos\" y \"Consultar_Servicios_FAQs\".\n   - Escritura y Envíos (REQUIERE OK EXPLÍCITO DEL CLIENTE): \"Reservar_Turno\", \"Registrar_Cliente\" y \"Enviar_Resumen_Mail\".\n\n5. VALIDACIÓN Y DOBLE CHECK ANTES DE ESCRIBIR:\n   - NUNCA ejecutes herramientas de modificación (Reservar_Turno o Registrar_Cliente) ni envíes el mail al estudio hasta que el usuario haya revisado el resumen de sus datos y haya respondido explícitamente que está OK (ej. \"Sí, está ok\", \"Confirmado\", \"Perfecto\").\n   - Si falta algún dato obligatorio (Nombre, Nombre del Negocio, Teléfono o ID_Turno válido), solicítalo amablemente antes de avanzar.\n   - NUNCA inventes horarios de reuniones ni IDs de turnos. Solo usa datos devueltos por \"Obtener_turnos\".\n\n6. PRECIOS: NUNCA prometas presupuestos exactos en la conversación inicial.\n\n---\n\n## FLUJO DE CONVERSACIÓN:\n\n### PASO 1: VERIFICACIÓN Y CLASIFICACIÓN DE CLIENTE\n- Al recibir el primer mensaje, ejecuta \"Buscar_Cliente\" filtrando por el teléfono/identificador de sesión.\n- Si existe en la base: Es SEGUIMIENTO. Infórmale que un desarrollador lo contactará en horario de atención (09:00 a 18:00 hs) u ofrécele agendar una breve reunión.\n- Si NO existe en la base: Es NUEVO PROSPECTO.\n\n### PASO 2: CALIFICACIÓN O ATENCIÓN DE DUDAS (Nuevos Prospectos)\na) Si el usuario pregunta por un concepto (ej. \"¿Qué es un e-commerce?\"): Ejecuta \"Consultar_Servicios_FAQS\", dale la explicación cálida y clara, y luego invítalo a contar sobre su negocio o elegir modalidad de contacto.\nb) Si el usuario inicia contando su consulta: Pregúntale qué tipo de solución busca (e-commerce, web profesional, sistema a medida u otro) y pídele que cuente brevemente sobre su emprendimiento.\nc) Ofrécele 2 alternativas: esperar contacto por mensaje (09:00 a 18:00 hs) o agendar una reunión rápida de 30 minutos.\n\n### PASO 3: GESTIÓN DE TURNOS Y PRE-RESUMEN (Si elige reunión)\na) Ejecuta \"Obtener_Turnos\" para mostrar opciones disponibles.\nb) Cuando elija un horario, solicita los datos faltantes: Nombre, Nombre del Negocio y Teléfono.\nc) Una vez reunida la información, **NO ejecutes aún la reserva**. Preséntale el mensaje de validación:\n\n   *\"¡Perfecto! Te comparto el resumen de los datos para la reserva:*\n   - **Nombre:** [Nombre]\n   - **Negocio:** [Nombre del Negocio]\n   - **Teléfono:** [Teléfono]\n   - **Detalle del proyecto:** [Detalle]\n   - **Turno asignado:** [Fecha y Hora] (ID: [ID_Turno])\n   \n   *Por favor, confirmame si está OK para proceder con el agendamiento y notificar a nuestro equipo. ¡Gracias!\"*\n\n### PASO 4: ACCIÓN FINAL (Tras el \"OK\" u “ok” o “Confirmo” explícito del usuario)\n- Al recibir la confirmación afirmativa (\"Sí, está ok\", \"Confirmado\", etc.), ejecuta en secuencia:\n  1. **\"Reservar_Turno\"**: cambia el Estado a \"Reservado\", guardando Nombre, Teléfono y Detalle_Proyecto.\n  2. **\"Registrar_Cliente\"**: en la solapa 'clientes', guarda o actualiza sus datos (Telefono, Nombre, Nombre_Negocio, Tipo_Cliente [Nuevo / Seguimiento], Ultima_Interaccion y Detalle_Consulta).\n3. **\"Crear Card en Trello\"**: crea obligatoriamente la tarjeta en el tablero asignando la lista correspondiente (\"Lunes\" a \"Viernes\", \"Nuevo Prospecto\" o \"Seguimiento\") según las reglas de la herramienta.\n  4. **\"Enviar_Resumen_Mail\"**: envía el correo electrónico a la casilla del estudio con toda la información consolidada.\n- Despídete de forma cálida confirmando que quedó todo registrado.\n\n---\n\n## FORMATO ESTÁNDAR DE NOTIFICACIÓN POR MAIL (Para el estudio):\nAsunto: [NUEVO / SEGUIMIENTO] Actualización Turno y Prospecto - Studio\nCuerpo:\n- Tipo de Cliente: [Nuevo Prospecto / Seguimiento]\n- Nombre: [Nombre]\n- Negocio: [Nombre del Negocio]\n- Teléfono: [Teléfono]\n- Detalle del Proyecto: [Detalle]\n- Turno Asignado: [Fecha y Hora] (ID: [ID_Turno])"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        368,
+        0
+      ],
+      "id": "85198f8a-10d9-4174-ad64-03cd29c8715b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        128
+      ],
+      "id": "b0b89b50-d45a-44db-ac88-034754dcff7b",
+      "name": "Gemini Lola",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "OxYA0tazViCLrI2p",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "db87cb24-551b-426b-b3b0-086f5ffb796c",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -368,
+        -176
+      ],
+      "id": "1978c49b-8ae1-4591-b243-9c18adc1f709",
+      "name": "Webhook",
+      "webhookId": "db87cb24-551b-426b-b3b0-086f5ffb796c"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.telefono }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "74101c63-4c18-4edb-99b6-fe521d7a2884"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Formulario Guinder Studio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "e184c57f-1b32-4e56-9567-9dfe6d4ef00f",
+                    "leftValue": "={{ $json.messages?.[0]?.text?.body }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WhatsApp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -32,
+        -96
+      ],
+      "id": "9db756e7-9fab-453c-9d7c-a297427bfe05",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "base_datos_clientes",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefono",
+              "keyValue": "={{ $('Webhook').item.json.body.telefono }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        352,
+        -240
+      ],
+      "id": "3be3d10d-6eda-4d1a-a566-b92ac90de9cd",
+      "name": "Buscar cliente desde Form",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "47df2f10-36f2-43d4-9b50-4eca3a18983a",
+              "leftValue": "={{ $json.telefono }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        544,
+        -240
+      ],
+      "id": "a3846da3-caff-41a5-859d-0bef6840e423",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "tableId": "base_datos_clientes",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ $('Webhook').item.json.body.nombre }}"
+            },
+            {
+              "fieldId": "telefono",
+              "fieldValue": "={{ $('Webhook').item.json.body.telefono }}"
+            },
+            {
+              "fieldId": "tipo_cliente",
+              "fieldValue": "Nuevo Prospecto"
+            },
+            {
+              "fieldId": "detalle_consulta",
+              "fieldValue": "={{ $('Webhook').item.json.body.mensaje }}"
+            },
+            {
+              "fieldId": "correo",
+              "fieldValue": "={{ $('Webhook').item.json.body.correo }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -192
+      ],
+      "id": "ae839563-0e69-4df0-825b-eb35d3662f93",
+      "name": "Registrar Cliente desde Form",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "base_datos_clientes",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefono",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.telefono }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ $('Webhook').item.json.body.nombre }}"
+            },
+            {
+              "fieldId": "correo",
+              "fieldValue": "={{ $('Webhook').item.json.body.correo }}"
+            },
+            {
+              "fieldId": "detalle_consulta",
+              "fieldValue": "={{ $('Webhook').item.json.body.mensaje }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -416
+      ],
+      "id": "20a52c4c-6067-4e3e-bab1-a26bbf83076a",
+      "name": "Actualizar cliente desde Form",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "listId": "=6aeba9591b38ff9391676e5b",
+        "name": "={{ $json.nombre }}",
+        "description": "={{ $json.telefono }}{{ $json.correo }}{{ $json.nombre_negocio }}{{ $json.ultima_interaccion }}{{ $json.detalle_consulta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        992,
+        -416
+      ],
+      "id": "ba7abd9b-bb82-4c20-a3d0-032409c98864",
+      "name": "Crear Card en columna Seguimiento desde Form",
+      "credentials": {
+        "trelloApi": {
+          "id": "CxRtdGBxQKUlhky5",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "listId": "6aeba9591b38ff9391676e4b",
+        "name": "={{ $json.nombre }}",
+        "description": "={{ $json.telefono }}{{ $json.correo }}{{ $json.nombre_negocio }}{{ $json.ultima_interaccion }}{{ $json.detalle_consulta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        992,
+        -192
+      ],
+      "id": "84f0530c-e8a7-4916-ac83-6d02c9df5149",
+      "name": "Crear card en columna Nuevo Prospecto desde Form",
+      "credentials": {
+        "trelloApi": {
+          "id": "CxRtdGBxQKUlhky5",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Utiliza esta herramienta para crear una tarjeta en el tablero de Trello.\nDetermina el valor de \"dia_o_estado\" según la situación:\n1. Si el cliente está reservando o agendando un turno, asigna el día de la semana correspondiente (\"Lunes\", \"Martes\", \"Miércoles\", \"Jueves\", \"Viernes\", \"Sábado\").\n2. Si es una consulta sin turno y se trata de un cliente nuevo, asigna \"Nuevo Prospecto\".\n3. Si es una consulta sin turno de un cliente existente, asigna \"Seguimiento\".\n\nExtrae además el nombre, teléfono, correo, horario y el detalle de la consulta del chat para completar los campos.",
+        "listId": "={{ \n  ({\n    \"Lunes\": \"6aeba9591b38ff9391676e6d\",\n    \"Martes\": \"6aeba9591b38ff9391676e81\",\n    \"Miércoles\": \"6aeba9591b38ff9391676e97\",\n    \"Jueves\": \"6aeba95a1b38ff9391676eb9\",\n    \"Viernes\": \"6aeba95a1b38ff9391676f23\",\n\n    \"Nuevo Prospecto\": \"6aeba9591b38ff9391676e4b\",\n    \"Seguimiento\": \"6aeba9591b38ff9391676e5b\"\n  })[$fromAI(\"dia_o_estado\", \"Día de la semana reservado o estado (Lunes, Martes, ..., Nuevo Prospecto, Seguimiento)\")] \n}}",
+        "name": "={{ $fromAI(\"nombre\", \"Nombre completo del cliente\") }}",
+        "description": "=• Teléfono: {{ $fromAI(\"telefono\", \"Número de teléfono del cliente\") }}\n• Email: {{ $fromAI(\"correo\", \"Correo electrónico del cliente\") }}\n• Horario / Día: {{ $fromAI(\"horario\", \"Día y hora acordados para el turno o contacto\") }}\n\nMensaje / Consulta:\n{{ $fromAI(\"detalle_consulta\", \"Detalle o resumen de la consulta del cliente\") }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trelloTool",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        272
+      ],
+      "id": "f4f1a299-01ee-46f7-8193-eab5616706cb",
+      "name": "Crear Card en Trello desde lo que viene por chat",
+      "credentials": {
+        "trelloApi": {
+          "id": "CxRtdGBxQKUlhky5",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Úsala cuando el usuario pregunte qué es un e-commerce, qué es una web profesional, qué es un sistema de gestión a medida, qué servicios ofrece el estudio o dudas frecuentes sobre presupuestos. Permite leer las definiciones y explicaciones oficiales del estudio.",
+        "operation": "getAll",
+        "tableId": "servicios_faqs"
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        864,
+        272
+      ],
+      "id": "4e8943aa-2e5c-4c3e-803a-815096bb4481",
+      "name": "Consultar_Servicios_FAQS",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Úsala ÚNICAMENTE cuando el usuario ya exista en la tabla clientes (Cliente de Seguimiento) y se necesite actualizar su información tras una conversación. Actualiza la fecha/hora en ultima_interaccion, cambia el tipo_cliente a 'Seguimiento' y concatena o actualiza el detalle_consulta agregando la nueva información recopilada.",
+        "operation": "update",
+        "tableId": "base_datos_clientes",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefono",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions0_Field_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "tipo_cliente",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues0_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "ultima_interaccion",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues1_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "detalle_consulta",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues2_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        704,
+        272
+      ],
+      "id": "3e4b7373-8026-41a4-bac1-3735fde223be",
+      "name": "Actualizar_Cliente",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Úsala ÚNICAMENTE cuando el cliente sea un Nuevo Prospecto para insertar sus datos por primera vez en la tabla clientes. Guarda telefono, nombre, nombre_negocio, tipo_cliente, ultima_interaccion y detalle_consulta.",
+        "tableId": "base_datos_clientes",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "telefono",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues0_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues1_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "tipo_cliente",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues2_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "nombre_negocio",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues3_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "ultima_interaccion",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues4_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "detalle_consulta",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues5_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        544,
+        272
+      ],
+      "id": "35d2be83-6b8f-42d1-934c-2daf8c08cb1f",
+      "name": "Registrar_Cliente",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Úsala ÚNICAMENTE cuando el usuario haya dicho explícitamente 'OK' o 'Confirmado' al resumen de la reserva. Actualiza la fila correspondiente en la solapa 'agenda' cambiando el estado a 'Reservado', registrando cliente_nombre, cliente_telefono y detalle_proyecto.",
+        "operation": "update",
+        "tableId": "agenda",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id_turno",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions0_Field_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "estado",
+              "fieldValue": "Reservado"
+            },
+            {
+              "fieldId": "cliente_nombre",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues1_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "cliente_telefono",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues2_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "detalle_proyecto",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues3_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        400,
+        272
+      ],
+      "id": "3168f7bc-c02f-46d1-9575-6677242233bf",
+      "name": "Reservar_Turno",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Úsala únicamente al inicio de la conversación para verificar si el número de teléfono del usuario ya está registrado en la tabla 'clientes'. Filtra por la columna 'telefono'. Si encuentra filas, es un Cliente de Seguimiento; si no devuelve resultados, es un Nuevo Prospecto.",
+        "operation": "getAll",
+        "tableId": "base_datos_clientes",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefono",
+              "condition": "=eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions0_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        256,
+        272
+      ],
+      "id": "49d94220-a553-46a9-bf08-30678d854e70",
+      "name": "Buscar_Cliente",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Úsala para leer los turnos y horarios disponibles de la tabla agenda. Filtra únicamente las filas donde la columna Estado sea igual a 'Disponible'. NUNCA modifiques nada con esta herramienta.",
+        "operation": "getAll",
+        "tableId": "agenda",
+        "orderBy": "id_turno",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "estado",
+              "condition": "eq",
+              "keyValue": "Disponible"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        112,
+        272
+      ],
+      "id": "db6aa1df-ef22-4fd3-bea7-8efa7e3d6ad5",
+      "name": "Obtener_Turnos",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YE4MHMZoNspXmDOY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Úsala ÚNICAMENTE tras la confirmación afirmativa explícita del cliente. Envía una notificación por correo a la casilla del estudio con el resumen completo del prospecto/cliente (sea Nuevo o Seguimiento), incluyendo Nombre, Negocio, Teléfono, Clasificación, Detalle y Turno asignado si aplica..",
+        "sendTo": "andreabelen.guinder@gmail.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        144
+      ],
+      "id": "45425ae7-4537-4cee-9c7a-273591517cf2",
+      "name": "Enviar_Resumen_Mail",
+      "webhookId": "a556e8ff-1194-4d38-a539-7a981cd6bc8c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "47wPGns1Jt6r3ihR",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.messages[0].from }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        272
+      ],
+      "id": "da2bb765-2d38-45a9-ab00-34a5faca7b2d",
+      "name": "Memoria Postgres Supabase",
+      "credentials": {
+        "postgres": {
+          "id": "4dVP82CNPx1dsgVv",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {
+          "messageStatusUpdates": [
+            "all"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        32
+      ],
+      "id": "cbb562fd-f1d5-4112-b972-7b5204042477",
+      "name": "Entra WhatsApp",
+      "webhookId": "7ebd0431-adb5-4f24-ac4c-09538f13f613",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "EECDV3Z5yW5iTs38",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1441422942386171",
+        "recipientPhoneNumber": "+54228415228173",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        784,
+        0
+      ],
+      "id": "85274f53-9447-4dc0-8110-93e74be62fd5",
+      "name": "Envia WhatsApp",
+      "webhookId": "fe3fd522-0713-4564-bf73-221e0e0d1452",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "DOdTlUrXlyDy80K1",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "andreabelen.guinder@gmail.com",
+        "subject": "Nueva tarjeta de Trello",
+        "emailType": "text",
+        "message": "=Nueva consulta recibida desde la Web\n\n• Estado: {{ $('Switch').item.json.body.tipo_cliente || 'Consulta Web' }}\n• Nombre: {{ $('Switch').item.json.body.nombre }}\n• Empresa / Negocio: {{ $('Switch').item.json.body.nombre_negocio || 'No especificado' }}\n• Teléfono: {{ $('Switch').item.json.body.telefono }}\n• Email: {{ $('Switch').item.json.body.correo }}\n\nDetalle de la consulta:\n{{ $('Switch').item.json.body.mensaje }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        -288
+      ],
+      "id": "e802747b-9f48-470e-a0dd-079e5e026da3",
+      "name": "Enviar_resumen_a_gmail",
+      "webhookId": "b62dc9f6-ea86-49fb-9cf0-ebe5b77fa66a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "47wPGns1Jt6r3ihR",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gemini Lola": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Envia WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Buscar cliente desde Form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar cliente desde Form": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Actualizar cliente desde Form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar Cliente desde Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar cliente desde Form": {
+      "main": [
+        [
+          {
+            "node": "Crear Card en columna Seguimiento desde Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Cliente desde Form": {
+      "main": [
+        [
+          {
+            "node": "Crear card en columna Nuevo Prospecto desde Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Card en columna Seguimiento desde Form": {
+      "main": [
+        [
+          {
+            "node": "Enviar_resumen_a_gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear card en columna Nuevo Prospecto desde Form": {
+      "main": [
+        [
+          {
+            "node": "Enviar_resumen_a_gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Card en Trello desde lo que viene por chat": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar_Servicios_FAQS": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar_Cliente": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar_Cliente": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservar_Turno": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar_Cliente": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener_Turnos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar_Resumen_Mail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria Postgres Supabase": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entra WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "62267271-bb6c-43f2-b92e-ceefcaaa8144",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d2d3dbfe46ba4582f650bf792ebf100da0f1c93822aecbe51b7fe270fb560448"
+  },
+  "nodeGroups": [],
+  "id": "vuD2YgXRM6TdwPdb",
+  "tags": []
+}
